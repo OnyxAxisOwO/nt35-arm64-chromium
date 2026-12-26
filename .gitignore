@@ -1,0 +1,42 @@
+# Build outputs & disk images
+build/
+arm64_port/build/
+*.img
+*.utm/
+
+# Compiled binaries, objects, libraries & resource artifacts
+*.exe
+*.dll
+*.efi
+*.drv
+*.cpl
+*.obj
+*.o
+*.lib
+*.a
+*.res
+*.bin
+arm64_port/tools/qrun
+
+# Generated NT message/header artifacts (generated locally via tools/gen_bugcodes.py)
+arm64_port/gen/res/
+arm64_port/gen/inc/bugcodes.h
+arm64_port/gen/inc/ntiologc.h
+
+# Proprietary / external assets & trees (NEVER commit!)
+*.ttf
+*.otf
+*.ttc
+*.fon
+*.nls
+*.bmp
+windows_nt_3_5_source_code/
+NT-782/
+chromium_nt35/
+
+# Python & macOS clutter
+__pycache__/
+*.py[cod]
+.DS_Store
+*.swp
+*.swo
