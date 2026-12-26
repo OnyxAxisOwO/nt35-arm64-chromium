@@ -1,34 +1,49 @@
-# NT 3.5 ARM64 Port & Chromium M136 Bringup Toolkit
+# NT 3.5 ARM64 Port & Real Chromium M136 (Chrome UI) Bringup Toolkit
 
-**Cleanroom ARM64 UEFI Bootloader, VirtIO Kernel Drivers, Embedded lwIP 2.2.1 TCP/IP Stack, Modern Win32/Winsock2/CNG Compatibility Layer, Chromium M136 (`136.0.7103.187`) FreeType+GDI Port Patches, and Automated QEMU/UTM Verification Tooling for Windows NT 3.5 (Build 782) on AArch64.**
+**Cleanroom ARM64 UEFI Bootloader, VirtIO Kernel Drivers, Embedded lwIP 2.2.1 TCP/IP Stack, Modern Win32/Winsock2/CNG/COM Compatibility Layer, Full Upstream Chromium M136 (`136.0.7103.187`: `chrome.exe` + `chrome.dll` + `chrome_elf.dll`) FreeType+GDI Port Patches, and Automated QEMU/UTM Verification Tooling for Windows NT 3.5 (Build 782) on AArch64.**
 
-**面向 Windows NT 3.5 (Build 782) ARM64 移植与现代 Chromium M136 (`136.0.7103.187`) 运行的纯净室（Cleanroom）开源工具集：包含 ARM64 UEFI 引导器、VirtIO 全套内核驱动、lwIP 2.2.1 TCP/IP 协议栈、Win32/Winsock2/CNG 现代兼容层、Chromium M136 无 DirectWrite/DirectComposition 补丁，以及完整的 QEMU/HVF & UTM 自动化测试框架。**
+**面向 Windows NT 3.5 (Build 782) ARM64 移植与完整上游 Chromium M136（真实多标签 Chrome 浏览器 UI：`chrome.exe` + `chrome.dll` + `chrome_elf.dll`）原生运行的纯净室（Cleanroom）开源工具集：包含 ARM64 UEFI 引导器、VirtIO 全套内核驱动、lwIP 2.2.1 TCP/IP 协议栈、Win32/Winsock2/CNG/COM 现代兼容层、Chromium M136 无 DirectWrite/DirectComposition 补丁、中文字体回退支持，以及完整的 QEMU/HVF & UTM 自动化测试框架。**
 
 ---
 
 > [!IMPORTANT]
 > ### Legal & Copyright Notice / 版权与法律声明
 >
-> **English:** This repository contains **ONLY** cleanroom original code authored under the [MIT License](./LICENSE), upstream BSD-3-Clause [lwIP 2.2.1](./arm64_port/kernel/lwip/COPYING), BSD-3-Clause [Chromium M136 patches](./arm64_port/chromium/nt35_patches.diff), and self-created icons/screenshots. **ZERO proprietary Microsoft Windows NT source code, SDK headers, compiled OS binaries (`.exe`/`.dll`/`.efi`/`.img`), fonts (`.ttf`/`.fon`), wallpapers (`.bmp`), message-table binaries (`.bin`/`.res`), or NLS tables (`.nls`) are included in this repository.** To run the full build scripts, researchers must independently supply their own external Windows NT 3.5 source tree and Clang/LLD/Chromium toolchains.
+> **English:** This repository contains **ONLY** cleanroom original code authored under the [MIT License](./LICENSE), upstream BSD-3-Clause [lwIP 2.2.1](./arm64_port/kernel/lwip/COPYING), BSD-3-Clause [Chromium M136 patches](./arm64_port/chromium/nt35_patches.diff), and self-created icons/screenshots. **ZERO proprietary Microsoft Windows NT source code, SDK headers, compiled OS binaries (`.exe`/`.dll`/`.efi`/`.img`), fonts (`.ttf`/`.fon`), wallpapers (`.bmp`), message-table binaries (`.bin`/`.res`), or NLS tables (`.nls`) are included in this repository.** To run the full build scripts, researchers must independently supply their own external Windows NT 3.5 source tree, open-source CJK fonts (e.g., Noto Sans SC), and Clang/LLD/Chromium toolchains.
 >
 > **中文：** 本仓库**仅包含**以 [MIT 协议](./LICENSE) 开源的自研纯净室代码、BSD-3-Clause 协议的 [lwIP 2.2.1](./arm64_port/kernel/lwip/COPYING) 协议栈、BSD-3-Clause 协议的 [Chromium M136 源码补丁](./arm64_port/chromium/nt35_patches.diff) 以及自制图标与运行截图。**本仓库不包含任何受 Microsoft 版权保护的 Windows NT 源代码、SDK 头文件、已编译系统二进制文件（`.exe`/`.dll`/`.efi`/`.img`）、字体（`.ttf`/`.fon`）、壁纸（`.bmp`）、消息表二进制（`.bin`/`.res`）或 NLS 数据表（`.nls`）。** 构建脚本仅在本地指向研究者自行准备的外部目录。
 
 ---
 
-## Live Showcase / 实机运行截图
+## Live Showcase: Full Multi-Tab Chrome M136 UI on Windows NT 3.5 ARM64 / 实机运行截图
 
-Real **Chromium M136 (`136.0.7103.187`: Blink + V8 + Skia + BoringSSL + Chromium `net`)** compiled natively to `win/arm64` PE32+ and running inside classic 1994 Windows NT 3.5 window chrome on Apple Silicon QEMU/HVF & UTM (`1024×768 32bpp`, live VirtIO-Net + lwIP + TLS 1.3 HTTPS):
+Real upstream **Chromium M136 (`136.0.7103.187`: `chrome.exe` + `chrome.dll` + `chrome_elf.dll`, Blink + V8 + Skia + BoringSSL + Chromium `net`)** compiled natively to `win/arm64` PE32+ and launched directly by double-clicking the **Chrome** icon in 1994 Windows NT 3.5 Program Manager on Apple Silicon QEMU/HVF & UTM (`1024×768 32bpp`, 3 GB RAM, live VirtIO-Net + lwIP + TLS 1.3 HTTPS + `Noto Sans SC` CJK rendering):
 
-在 Apple Silicon QEMU/HVF 与 UTM 上，原生 `win/arm64` PE32+ **Chromium M136** 运行在经典 1994 年 Windows NT 3.5 蓝框窗口中，通过内核态 VirtIO-Net + lwIP + VirtIO-RNG/BoringSSL 实现真实 TLS 1.3 HTTPS 现代网页渲染与鼠标键盘交互：
+在 Apple Silicon QEMU/HVF 与 UTM 上，直接双击 1994 年 Windows NT 3.5 程序管理器（Program Manager）中的 **Chrome** 图标，零参数原生启动完整 **Chrome M136 多标签浏览器**（支持中文界面、`Noto Sans SC` 简体中文无豆腐块渲染、地址栏裸域名自动升级 TLS 1.3 HTTPS、`Ctrl+T` 多标签页并行浏览）：
 
-### 1. Live HTTPS: Wikipedia — *Windows NT 3.5* (TLS 1.3 over VirtIO-Net + lwIP + BoringSSL)
-![Chromium M136 rendering live HTTPS Wikipedia Windows NT 3.5 on Windows NT 3.5 ARM64](docs/screenshots/phase3_chromium_https_wikipedia_nt35.png)
+### 1. Classic 1994 Program Manager (`Main` Group) with Clickable Chrome Icon
+![Program Manager Main group showing crisp 32x32 Chrome icon on Row 1](docs/screenshots/01_progman_chrome_icon.png)
 
-### 2. Live HTTPS: Hacker News (Real-time DNS + TCP + TLS 1.3 + FreeType Web Text)
-![Chromium M136 rendering live HTTPS Hacker News on Windows NT 3.5 ARM64](docs/screenshots/phase3_chromium_https_hackernews.png)
+### 2. Double-Click Launch -> Authentic Chrome M136 UI (Tab Strip `新标签页`, Omnibox, Chinese New Tab Page)
+![Authentic Chrome M136 browser UI launched directly via double-click on NT 3.5 ARM64](docs/screenshots/02_chrome_launched_ui.png)
 
-### 3. Interactive HTML5 / CSS3 / SVG / Canvas2D / V8 + Real VirtIO Mouse Wheel & Keyboard Verification
-![Chromium M136 local interactive DOM click, scroll, and typing verification on Windows NT 3.5 ARM64](docs/screenshots/phase3_chromium_local_interactive.png)
+### 3. Live Chinese HTTPS: `zh.wikipedia.org/wiki/Windows_NT_3.5` (Bare-Domain Auto-HTTPS + Crisp `Noto Sans SC`, Zero Tofu Boxes)
+![Chrome M136 rendering live Chinese Wikipedia Windows NT 3.5 over TLS 1.3 with Noto Sans SC](docs/screenshots/03_chrome_zh_wikipedia.png)
+
+### 4. Multi-Tab Browsing (`Ctrl+T`): Tab 1 Chinese Wikipedia + Tab 2 Live HTTPS Hacker News
+![Dual-tab Chrome M136 running Tab 1 Chinese Wikipedia and Tab 2 live HTTPS Hacker News on NT 3.5 ARM64](docs/screenshots/04_chrome_second_tab_hn.png)
+
+<details>
+<summary><b>Earlier Phase 3 Engine Verification Screenshots (`content_shell` inside classic NT 3.5 window chrome) / Phase 3 引擎验证截图</b></summary>
+
+- **English Wikipedia (`https://en.wikipedia.org/wiki/Windows_NT_3.5`) over TLS 1.3**:
+  ![Chromium M136 rendering live HTTPS Wikipedia Windows NT 3.5 on Windows NT 3.5 ARM64](docs/screenshots/phase3_chromium_https_wikipedia_nt35.png)
+- **Hacker News (`https://news.ycombinator.com/`) over TLS 1.3**:
+  ![Chromium M136 rendering live HTTPS Hacker News on Windows NT 3.5 ARM64](docs/screenshots/phase3_chromium_https_hackernews.png)
+- **Interactive HTML5 / CSS3 / SVG / Canvas2D / V8 + VirtIO Mouse Wheel & Keyboard Verification**:
+  ![Chromium M136 local interactive DOM click, scroll, and typing verification on Windows NT 3.5 ARM64](docs/screenshots/phase3_chromium_local_interactive.png)
+
+</details>
 
 ---
 
@@ -61,23 +76,24 @@ Real **Chromium M136 (`136.0.7103.187`: Blink + V8 + Skia + BoringSSL + Chromium
 
 ### 4. Modern Win32 / Winsock2 / CNG / COM Compatibility Layer (`arm64_port/user/`, `build_compat_dlls.py`, `build_net_dlls.py`)
 - **Winsock 2.2 & Networking**:
-  - `ws2_32_arm64.c` / `.def` (pinned exact Windows ordinals): Every `SOCKET` is a real NT kernel handle to `\Device\Arm64Net` (`FILE_FLAG_OVERLAPPED`), natively supporting `CreateIoCompletionPort`, overlapped `WSARecv`/`WSASend`/`WSARecvFrom`/`ConnectEx`/`AcceptEx`, `select`/`WSAPoll`, and `getaddrinfo`.
-  - `wsock32_arm64.{c,def}`, `dnsapi_arm64.{c,def}`, `iphlpapi_arm64.{c,def}` (exact Win64 `IP_ADAPTER_ADDRESSES_LH` / `FIXED_INFO` layouts for Chromium `net`).
+  - `ws2_32_arm64.{c,def}` (pinned exact Windows ordinals): Every `SOCKET` is a real NT kernel handle to `\Device\Arm64Net` (`FILE_FLAG_OVERLAPPED`), natively supporting `CreateIoCompletionPort`, overlapped `WSARecv`/`WSASend`/`WSARecvFrom`/`ConnectEx`/`AcceptEx`, `select`/`WSAPoll`, `getaddrinfo`, and `WSCEnumProtocols`.
+  - `wsock32_arm64.{c,def}`, `dnsapi_arm64.{c,def}`, `iphlpapi_arm64.{c,def}` (exact Win64 `IP_ADAPTER_ADDRESSES_LH` / `FIXED_INFO` / `GetIfTable2` layouts for Chromium `net`).
 - **CNG Cryptography**: `bcryptprimitives_arm64.{c,def}` (`ProcessPrng` → `\\.\Arm64Rng`) and `bcrypt_arm64.{c,def}` (`BCryptGenRandom`, SHA-256).
-- **Modern Win10+ Win32 API Shims**:
-  - `kernel32_compat.c`: `SRWLock`, `ConditionVariable`, `InitOnceExecuteOnce`, `WaitOnAddress` / `WakeByAddressAll`, Fibers, FLS, ThreadPool, `GetTickCount64`, `GetSystemTimePreciseAsFileTime`, `kernel32_version.rc` (reporting `10.0.19045.0` for Chromium `windows_version.cc`).
-  - `user32_compat.c`: 64-bit safe `Get/SetWindowLongPtrW/A` & `Get/SetClassLongPtrW/A` side-table, monitor/DPI/raw-input shims.
+- **Full Chrome Win10+ Win32 API Shims**:
+  - `ntdll_arm64_rt.c`: `NtOpenKeyEx` / `ZwOpenKeyEx`, 64-bit safe resource lookup helpers, Win64 TEB offset static assertions.
+  - `kernel32_compat.c`: `SRWLock`, `ConditionVariable`, `InitOnceExecuteOnce`, `WaitOnAddress` / `WakeByAddressAll`, Fibers, FLS, ThreadPool, `GetTickCount64`, `GetSystemTimePreciseAsFileTime`, UTC timezone & volume/toolhelp APIs, `kernel32_version.rc` (reporting `10.0.19045.0`).
+  - `user32_compat.c`: 64-bit safe `Get/SetWindowLongPtrW/A` & `Get/SetClassLongPtrW/A` side-table, monitor/DPI/pointer/raw-input shims.
   - `gdi32_compat.c`: Real premultiplied 32bpp BGRA Porter-Duff Source-Over `GdiAlphaBlend` via `CreateDIBSection` + `BitBlt` for Skia/Viz software compositing.
-  - `advapi32_compat.c`, `shell32_compat.c`, `winmm_compat.c`, `crtdll_arm64.c`, `user/compat/{crypt32,ole32,oleaut32,shlwapi}_compat.c` (real per-thread `OleTlsData`, `RoInitialize`→`CoInitializeEx`, pinned `OLEAUT32` ordinals, `CryptProtectData`/empty cert stores), plus 30+ Win10/API-Set compatibility DLLs built by `build_compat_dlls.py`.
-- **100% PE32+ Import Closure**: Achieves **1,000 / 1,000** resolved symbols (**13 eager DLLs / 514 symbols + 37 delayload DLLs / 486 symbols**) for Chromium M136 with zero unresolved imports and zero base-address overlaps (see [`arm64_port/chromium/out_imports_manifest.txt`](./arm64_port/chromium/out_imports_manifest.txt)).
+  - `advapi32_compat.c`, `shell32_compat.c`, `winmm_compat.c`, `crtdll_arm64.c`, `user/compat/{crypt32,ole32,oleaut32,shlwapi}_compat.c` (deterministic `LookupAccountName/Sid`, real per-thread `OleTlsData`, `RoInitialize`→`CoInitializeEx`, pinned `OLEAUT32`/`SHELL32`/`SHLWAPI`/`WINSPOOL` ordinals, `CryptProtectData`/cert chain shims), plus 35+ Win10/API-Set compatibility DLLs (`API-MS-WIN-POWER-SETTING-L1-1-0`, `CREDUI`, `CRYPTUI`, `ESENT`, `NDFAPI`, `WINTRUST`, `WINHTTP`, `SECUR32`, `USERENV`, etc.) built by `build_compat_dlls.py`.
+- **100% PE32+ Import Closure for Full `chrome`**: **108 PE32+ binaries** (88 DLLs/DRVs/CPLs + 20 EXEs, including `chrome.exe`, `chrome.dll`, and `chrome_elf.dll`) verified with **0 unresolved eager/delayload symbols and 0 base-address overlaps** (see [`arm64_port/chromium/out_imports_manifest.txt`](./arm64_port/chromium/out_imports_manifest.txt)).
 
-### 5. Chromium M136 (`136.0.7103.187`) Port Patches (`arm64_port/chromium/`)
-- **`nt35_patches.diff`** (21 files against BSD-3-Clause Chromium M136):
-  - **Zero `DWrite.dll` imports**: Replaces DirectWrite with FreeType (`SkFontMgr_New_Custom_Directory` scanning `C:\Windows\Fonts` → `C:\NT\SYSTEM32`).
-  - **Zero `dcomp.dll` imports**: Forces Win32 GDI `SoftwareOutputDeviceWinDirect` (`CreateDIBSection` + `BitBlt`) and cleanly supports `--use-gl=disabled` without D3D/ANGLE.
-  - **Static CRT `/MT` + WinHeap** (`ucrtbase.dll` = 0 imports) + automatic NT 3.5 single-process/software-compositing defaults.
-  - **Apple Silicon macOS → `win/arm64` cross-compile glue** (`vs_toolchain.py`, `sdk_info.py`, `find_sdk.py`).
-- See [`arm64_port/chromium/README.md`](./arm64_port/chromium/README.md) for exact `args.gn` flags and build details.
+### 5. Full Upstream Chromium M136 (`136.0.7103.187`) Port Patches (`arm64_port/chromium/`)
+- **`nt35_patches.diff`** (**31 files** against BSD-3-Clause Chromium M136 `//chrome`):
+  - **Zero `DWrite.dll` imports**: Replaces DirectWrite with FreeType (`SkFontMgr_New_Custom_Directory` scanning `C:\NT\SYSTEM32;C:\Windows\Fonts;C:\CHROME\fonts;C:\CHROMIUM\fonts` with basename deduplication, case-insensitive matching, and real CJK glyph fallback for `NotoSansSC-Regular.ttf`).
+  - **Zero `dcomp.dll` imports**: Forces Win32 GDI `SoftwareOutputDeviceWinDirect` (`CreateDIBSection` + `BitBlt`), `OpaqueBrowserFrameView` (`CUSTOM_DRAWN`) when DWM is off, and cleanly supports `--use-gl=disabled` without D3D/ANGLE.
+  - **Full Chrome Single-Process Bringup**: Heap-backed `NoDestructor` fallback in `DiscardableMemoryAllocator::GetInstance()`, `chrome_elf` bypass, `C:\CHROME\UserData` default, `ProcessSingleton` without `Local\` prefix, `OSCrypt` HKDF fallback without DPAPI, suppressed `--no-sandbox`/`--single-process` infobar, skipped `PreReadFile`, and automatic `--single-process --no-sandbox --disable-gpu --use-gl=disabled --lang=zh-CN` zero-flag defaults.
+  - **Static CRT `/MT` + WinHeap** (`ucrtbase.dll` = 0 imports) and **Apple Silicon macOS → `win/arm64` cross-compile glue** (`vs_toolchain.py`, `sdk_info.py`, `find_sdk.py`).
+- See [`arm64_port/chromium/README.md`](./arm64_port/chromium/README.md) for exact `args.gn` flags and staging instructions.
 
 ---
 
@@ -89,10 +105,10 @@ All verification harnesses live under `arm64_port/tools/` and drive QEMU/HVF (`q
 |---|---|
 | `tools/test_drivers.py` | Kernel SEH (`ProbeForRead`/`Write` fault survival), `\Device\Video0` EL0 framebuffer draw, VirtIO-Input, cross-process LPC & shared memory sections. |
 | `tools/test_rw_disk.py` | Two-boot cold-reboot persistence test (`rw_disk_el0.c`): create/write/append/rename/delete/mmap + `NtShutdownSystem` verified across both `highmem=on` and `highmem=off`. |
-| `tools/test_ui.py` | Full PE32+ eager + delayload import closure & base-address overlap auditor (`--audit-pe-only --check-delayload`) + live desktop GUI/mouse/keyboard bringup. |
+| `tools/test_ui.py` | Full PE32+ eager + delayload import closure & base-address overlap auditor (`--audit-pe-only --check-delayload`, **108 binaries PASS**) + live UTM topology E2E (Program Manager double-click → multi-tab Chrome UI → bare-domain Chinese & English HTTPS). |
 | `tools/test_phase1_kernel_net.py` | **Phase 1 Gate (`phase1_smoke_win32.c`)**: VirtIO-Net DHCP/DNS/TCP, Winsock2 overlapped I/O + IOCP, VirtIO-RNG `ProcessPrng`/`BCryptGenRandom`, `SRWLock`/`CondVar`/`WaitOnAddress`/Fibers. |
 | `tools/test_phase2_win32_skia.py` | **Phase 2 Gate (`phase2_win32_gui.c`)**: Win32 Compat DLL suite closure, `KERNEL32` Win10 version info, 32bpp `CreateDIBSection` + `GdiAlphaBlend` Skia/GDI compositing, TrueType fonts & input. |
-| `tools/test_phase3_chromium.py` | **Phase 3 Gate**: End-to-end live Chromium M136 boot inside NT 3.5 ARM64 — local HTML5/CSS3/SVG/Canvas2D/V8 + interactive VirtIO mouse click/wheel/keyboard + live outbound TLS 1.3 HTTPS (`news.ycombinator.com`, `en.wikipedia.org/wiki/Windows_NT_3.5`). |
+| `tools/test_phase3_chromium.py` | **Phase 3 Gate**: End-to-end live Chromium M136 engine verification (local HTML5/CSS3/SVG/Canvas2D/V8 + interactive VirtIO mouse click/wheel/keyboard + live outbound TLS 1.3 HTTPS). |
 
 ---
 
@@ -102,7 +118,7 @@ All verification harnesses live under `arm64_port/tools/` and drive QEMU/HVF (`q
 > - Apple Silicon macOS (or Linux/Windows host with LLVM/Clang `aarch64-pc-windows-msvc` + `lld-link` + `llvm-rc` + `llvm-lib` + Python 3.10+).
 > - QEMU 10+ (`qemu-system-aarch64` / `qrun.c` signed with `hvf.entitlements`) or UTM 5+ for running the generated disk image.
 > - Your own externally provided Windows NT 3.5 (Build 782) source tree (placed at `windows_nt_3_5_source_code/NT-782` relative to the workspace root — **not included here**).
-> - Optional: Chromium M136 (`136.0.7103.187`) source tree patched with `arm64_port/chromium/nt35_patches.diff`.
+> - Optional: Chromium M136 (`136.0.7103.187`) source tree patched with `arm64_port/chromium/nt35_patches.diff`, plus open-source CJK TrueType font (e.g. `NotoSansSC-Regular.ttf`) for Chinese rendering.
 
 ### High-Level Build Pipeline / 构建流程
 
@@ -117,20 +133,24 @@ All verification harnesses live under `arm64_port/tools/` and drive QEMU/HVF (`q
    ```bash
    python3 arm64_port/build_runtime.py      # NTDLL, KERNEL32, ADVAPI32, CRTDLL, CSRSRV, BASESRV
    python3 arm64_port/build_gdi.py          # GDI32, FRAMEBUF, font drivers
-   python3 arm64_port/build_user_shell.py   # USER32, WINSRV, SHELL32, KBDUS, desktop apps
+   python3 arm64_port/build_user_shell.py   # USER32, WINSRV, SHELL32, KBDUS, CHROME_ICON.DLL, desktop apps
    python3 arm64_port/build_net_dlls.py     # BCRYPTPRIMITIVES, BCRYPT, WS2_32, WSOCK32, DNSAPI, IPHLPAPI
-   python3 arm64_port/build_compat_dlls.py  # OLE32, OLEAUT32, CRYPT32, SHLWAPI + Win10/API-Set DLLs
+   python3 arm64_port/build_compat_dlls.py  # OLE32, OLEAUT32, CRYPT32, SHLWAPI + 35+ Win10/API-Set DLLs
    ```
-3. **Build Bootloader, Kernel, GPT+FAT32 Disk Image & UTM Bundle**:
+3. **Build Bootloader, Kernel, 1.5 GB GPT+FAT32 Disk Image & 3 GB RAM UTM Bundle**:
    ```bash
-   # Stages BOOTAA64.EFI, NTOSKRNL, HAL, SYSTEM hive, Win32/compat DLLs, and optional Chromium bundle
-   python3 arm64_port/build_nt35.py --chromium-dir /path/to/chromium_dist
+   # Stages BOOTAA64.EFI, NTOSKRNL, HAL, SYSTEM hive, Win32/compat DLLs, Chrome bundle, and CJK TTF font
+   python3 arm64_port/build_nt35.py \
+       --chrome-dir /path/to/dist_chrome \
+       --fonts-dir /path/to/dist_fonts
    ```
 4. **Run Static PE32+ Import Closure Audit & Automated Verification**:
    ```bash
    python3 arm64_port/tools/test_ui.py --audit-pe-only --check-delayload \
-       --extra-pe /path/to/chromium_dist/content_shell.exe
-   python3 arm64_port/tools/test_phase3_chromium.py --chromium-dir /path/to/chromium_dist --check-delayload
+       --extra-pe /path/to/dist_chrome/chrome.exe \
+       --extra-pe /path/to/dist_chrome/chrome.dll \
+       --extra-pe /path/to/dist_chrome/chrome_elf.dll
+   python3 arm64_port/tools/test_ui.py --utm --verify-utm --mem 3072 --machine virt,highmem=on --net user
    ```
 
 ---
@@ -142,14 +162,14 @@ nt35-arm64-chromium/
 ├── LICENSE                                 # MIT License (cleanroom port & tooling)
 ├── THIRD_PARTY_LICENSES.md                 # BSD-3-Clause attributions (lwIP 2.2.1 & Chromium M136)
 ├── README.md                               # Bilingual documentation (this file)
-├── docs/screenshots/                       # Verified live 1024x768 screenshots
+├── docs/screenshots/                       # Verified live 1024x768 Chrome UI & Phase 3 screenshots
 └── arm64_port/
     ├── boot/                               # UEFI ARM64 OS Loader (bootaa64.c, trampoline.S, efi_types.h)
     ├── kernel/                             # VirtIO bus/blk/input/rng/net, FAT32, Video FB, NPFS, lwIP 2.2.1
     ├── user/                               # NTDLL/KERNEL32/USER32/GDI32/ADVAPI32/SHELL32/WINMM/WS2_32/BCRYPT/COM shims
     ├── user_shell/                         # Win32 bringup shell helpers & cleanroom Chromium globe icon
     ├── gen/                                # Cleanroom ARM64 compat header, syscall ABI stubs & export defs
-    ├── chromium/                           # Chromium M136 nt35_patches.diff, import manifest & build guide
+    ├── chromium/                           # Chromium M136 31-file nt35_patches.diff, full Chrome import manifest & README
     ├── tools/                              # mkdisk.py, mkutm.py, gen_hive.py, gen_syscalls.py, qrun.c & Phase 1–3 tests
     └── build_*.py                          # Cross-compilation & image packaging scripts
 ```

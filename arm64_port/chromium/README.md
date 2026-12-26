@@ -1,24 +1,27 @@
 # Chromium M136 (`136.0.7103.187`) for Windows NT 3.5 (Build 782) ARM64
 
-This directory preserves the reproducible source patches and PE32+ import closure manifest for running real modern **Chromium M136 (`136.0.7103.187`: Blink + V8 + Skia + BoringSSL + Chromium `net`)** natively on our ARM64 port of Windows NT 3.5 (Build 782).
+This directory preserves the reproducible source patches and PE32+ import closure manifest for running real modern **upstream Chromium M136 (`136.0.7103.187`: full `chrome.exe` + `chrome.dll` + `chrome_elf.dll`, plus `content_shell`)** natively on our ARM64 port of Windows NT 3.5 (Build 782).
 
 ## Preserved Artifacts
 
-- `nt35_patches.diff` — Complete 21-file patch against Chromium `136.0.7103.187` (`content_shell`).
-- `out_imports_manifest.txt` — Full PE32+ import manifest of the linked ARM64 `content_shell.exe` (**13 eager DLLs / 514 symbols + 37 delayload DLLs / 486 symbols = 1,000 / 1,000 resolved on NT 3.5 ARM64**, with **0** imports from `DWrite.dll`, `dcomp.dll`, or `ucrtbase.dll`).
+- `nt35_patches.diff` — Complete **31-file** patch against BSD-3-Clause Chromium `136.0.7103.187` covering full upstream `//chrome` (`chrome.exe` + `chrome.dll` + `chrome_elf.dll`) and `content_shell`.
+- `out_imports_manifest.txt` — Full PE32+ import manifest of the linked ARM64 `chrome.exe`, `chrome.dll`, and `chrome_elf.dll` (**100% resolved on NT 3.5 ARM64 across 108 audited PE32+ binaries**, with **0** imports from `DWrite.dll`, `dcomp.dll`, or `ucrtbase.dll`).
 
 ## Key Chromium Patches (`nt35_patches.diff`)
 
-1. **DirectWrite-Free FreeType Text Stack (`DWrite.dll` = 0 imports)**:
+1. **DirectWrite-Free FreeType Text Stack with CJK Fallback (`DWrite.dll` = 0 imports)**:
    - `skia/BUILD.gn`, `skia/ext/font_utils.cc`, `ui/gfx/win/direct_write.cc`, `content/child/dwrite_font_proxy/dwrite_font_proxy_init_impl_win.cc`, `content/child/font_warmup_win.cc`, `third_party/blink/renderer/platform/fonts/font_cache.cc`
-   - Uses `SkFontMgr_New_Custom_Directory` scanning `C:\Windows\Fonts` -> fallback `C:\NT\SYSTEM32` (NT 3.5's 15 authentic `.TTF` TrueType fonts) -> `SkFontMgr_New_Custom_Empty()`.
-2. **Pure Win32 GDI Software Compositor (`dcomp.dll` = 0 imports)**:
+   - Uses `SkFontMgr_New_Custom_Directory` scanning `C:\NT\SYSTEM32;C:\Windows\Fonts;C:\CHROME\fonts;C:\CHROMIUM\fonts` with basename deduplication, case-insensitive `onMatchFamily`, and real `onMatchFamilyStyleCharacter` glyph fallback (supporting `NotoSansSC-Regular.ttf` for Simplified Chinese alongside NT 3.5 Latin TrueType fonts).
+2. **Pure Win32 GDI Software Compositor & Non-DWM Chrome Frame (`dcomp.dll` = 0 imports)**:
    - `components/viz/service/display_embedder/software_output_device_win.cc`: forces `SoftwareOutputDeviceWinDirect` (`CreateDIBSection` + `BitBlt`) unconditionally.
+   - `chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc`: uses `OpaqueBrowserFrameView` (`CUSTOM_DRAWN`) cleanly when DWM is unavailable.
    - `ui/gl/init/gl_initializer_win.cc`, `ui/gl/init/gl_factory_win.cc`, `gpu/ipc/service/gpu_init.cc`, `gpu/command_buffer/service/BUILD.gn`, `gpu/command_buffer/service/shared_image/d3d_image_*`: cleanly supports `--use-gl=disabled` (`kGLImplementationDisabled`) on Windows without D3D/ANGLE/DirectComposition.
-3. **Zero-Flag NT 3.5 Runtime Defaults & Static CRT**:
-   - `content/shell/app/shell_main_delegate.cc`: appends `--single-process --no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-accelerated-2d-canvas --use-gl=disabled --no-zygote --disable-features=RemoveRedirectionBitmap,CalculateNativeWinOcclusion` automatically so `C:\CHROMIUM\content_shell.exe [url]` launches directly with zero CLI flags.
+3. **Full Chrome Single-Process Runtime Defaults & Static CRT**:
+   - `chrome/app/chrome_main_delegate.cc` & `content/shell/app/shell_main_delegate.cc`: appends `--single-process --no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-accelerated-2d-canvas --use-gl=disabled --no-zygote --lang=zh-CN --disable-features=RemoveRedirectionBitmap,CalculateNativeWinOcclusion` automatically so `C:\CHROME\chrome.exe` launches directly with zero CLI flags from Program Manager.
+   - `base/memory/discardable_memory_allocator.cc`: heap-backed `base::NoDestructor` fallback allocator when `GetInstance()` is called before `SetInstance()` in `--single-process` mode.
+   - `chrome/chrome_elf/chrome_elf_main.cc`, `chrome/install_static/user_data_dir.cc` (`C:\CHROME\UserData`), `chrome/browser/process_singleton_win.cc` (without `Local\` prefix), `components/os_crypt/sync/os_crypt_win.cc` (HKDF fallback without DPAPI), `chrome/browser/ui/startup/bad_flags_prompt.cc`, `chrome/app/main_dll_loader_win.cc` (skip `PreReadFile`).
    - `base/win/windows_version.cc`, `base/allocator/partition_allocator/.../allocator_shim_default_dispatch_to_winheap.cc`, `build/config/win/BUILD.gn`: reports Windows 10.0.19045 fallback, uses static CRT `/MT` and WinHeap dispatch, and disables V8 sandbox / Dawn.
-4. **macOS Host -> Win_Arm64 Cross-Compile Toolchain Glue**:
+4. **macOS Host → Win_Arm64 Cross-Compile Toolchain Glue**:
    - `build/vs_toolchain.py`, `build/config/apple/sdk_info.py`, `build/mac/find_sdk.py`: enables building `target_os = "win"`, `target_cpu = "arm64"` on Apple Silicon macOS with an `xwin`-staged Windows SDK/CRT.
 
 ## Exact Cross-Compile GN Arguments (`args.gn`)
@@ -48,38 +51,27 @@ dawn_use_built_dxc = false
 
 ## Staging & Running Inside Windows NT 3.5 ARM64
 
-### 1. Build the 1 GB Shipping Disk Image & UTM Bundle
-`arm64_port/build_nt35.py` automatically detects `/Volumes/ZHITAI/Project/chromium_nt35/dist` (or pass `--chromium-dir <dir>`; pass `--no-chromium` for a compact 128 MB OS-only image):
+### 1. Build the 1.5 GB Shipping Disk Image & 3 GB RAM UTM Bundle
+`arm64_port/build_nt35.py` auto-detects `dist_chrome` (or pass `--chrome-dir <dir>` and `--fonts-dir <dir>` for an open-source CJK `.ttf` font):
 
 ```bash
-python3 arm64_port/build_nt35.py
+python3 arm64_port/build_nt35.py \
+    --chrome-dir /path/to/dist_chrome \
+    --fonts-dir /path/to/dist_fonts
 ```
 
-When Chromium is staged:
-- Disk image `arm64_port/build/nt35-arm64.img` is built at **1024 MB** (`FAT32`, `spc=8` / 4 KB clusters).
-- Runtime bundle is staged to `C:\CHROMIUM\` (`content_shell.exe`, `icudtl.dat`, `content_shell.pak`, `snapshot_blob.bin`, `resources\`).
-- Convenience launcher `C:\NT\SYSTEM32\CHROMIUM.CMD` (`@start C:\CHROMIUM\content_shell.exe %*`) is installed on `PATH`.
-- UTM bundle `/Volumes/ZHITAI/Data/UTM/Windows NT 3.5 ARM64.utm` is updated with **2048 MB RAM** and **`virtio-net-pci`** enabled.
+When full Chrome is staged:
+- Disk image `arm64_port/build/nt35-arm64.img` is built at **1536 MB** (`FAT32`, `spc=8` / 4 KB clusters).
+- Runtime bundle is staged to `C:\CHROME\` (`chrome.exe`, `chrome.dll`, `chrome_elf.dll`, `icudtl.dat`, `*.pak`, `locales\`, `CHROME_ICON.DLL`, `UserData\`, `fonts\`).
+- Program Manager's `Main` group displays a clickable 32×32 **Chrome** icon launching `C:\CHROME\chrome.exe`, and `C:\NT\SYSTEM32\CHROME.CMD` is installed on `PATH`.
+- UTM bundle is configured with **3072 MB RAM**, `virtio-ramfb`, `virtio-keyboard-pci`, `virtio-tablet-pci`, and `virtio-net-pci`.
 
-### 2. Run in QEMU/HVF (`qrun`) or UTM
-- **From NT 3.5 Desktop (`CMD.EXE` or Program Manager -> File -> Run)**:
-  ```cmd
-  CHROMIUM https://example.com/
-  ```
-  or directly:
-  ```cmd
-  C:\CHROMIUM\content_shell.exe https://en.wikipedia.org/wiki/Windows_NT_3.5
-  ```
-- **Automated Phase 3 End-to-End Verification Gate** (local HTML5/CSS3/SVG/Canvas2D/V8 + interactive click/scroll/type + live outbound TLS 1.3 HTTPS):
-  ```bash
-  python3 arm64_port/tools/test_phase3_chromium.py \
-      --chromium-dir /Volumes/ZHITAI/Project/chromium_nt35/dist \
-      --check-delayload
-  ```
-- **PE32+ Import Closure Audit**:
-  ```bash
-  python3 arm64_port/tools/test_ui.py \
-      --audit-pe-only \
-      --extra-pe /Volumes/ZHITAI/Project/chromium_nt35/dist/content_shell.exe \
-      --check-delayload
-  ```
+### 2. PE32+ Import Closure Audit & Automated E2E Verification
+```bash
+python3 arm64_port/tools/test_ui.py \
+    --audit-pe-only \
+    --extra-pe /path/to/dist_chrome/chrome.exe \
+    --extra-pe /path/to/dist_chrome/chrome.dll \
+    --extra-pe /path/to/dist_chrome/chrome_elf.dll \
+    --check-delayload
+```

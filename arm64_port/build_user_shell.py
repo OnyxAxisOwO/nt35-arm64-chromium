@@ -184,7 +184,7 @@ USER32_COMPAT_EXPORTS = [
     "GetDisplayConfigBufferSizes", "GetDpiForSystem", "GetDpiForWindow",
     "GetGUIThreadInfo", "GetGuiResources", "GetLastInputInfo",
     "GetLayeredWindowAttributes", "GetMenuInfo", "GetMonitorInfoA",
-    "GetMonitorInfoW", "GetPointerDevices", "GetPointerInfo",
+    "GetMonitorInfoW", "GetPointerDevice", "GetPointerDevices", "GetPointerInfo",
     "GetPointerPenInfo", "GetPointerType", "GetRawInputData",
     "GetRawInputDeviceInfoW", "GetRawInputDeviceList",
     "GetSystemMetricsForDpi", "GetThreadDpiAwarenessContext",
@@ -195,6 +195,7 @@ USER32_COMPAT_EXPORTS = [
     "MonitorFromWindow", "MsgWaitForMultipleObjectsEx", "NotifyWinEvent",
     "PrintWindow", "QueryDisplayConfig", "RealGetWindowClassA",
     "RealGetWindowClassW", "RegisterDeviceNotificationW",
+    "RegisterPointerDeviceNotifications",
     "RegisterPowerSettingNotification", "RegisterRawInputDevices",
     "RegisterSuspendResumeNotification", "RegisterTouchWindow",
     "RemoveClipboardFormatListener", "SendInput", "SetClassLongPtrA",
@@ -208,13 +209,23 @@ USER32_COMPAT_EXPORTS = [
 ]
 
 SHELL32_COMPAT_EXPORTS = [
-    "ExtractIconExW", "ILFree", "SHChangeNotify",
+    "ExtractIconExW",
+    "SHChangeNotifyRegister @2",
+    "SHChangeNotifyDeregister @4",
+    "ILFree @155",
+    "ILCreateFromPathW @190",
+    "SHAppBarMessage", "SHChangeNotify",
+    "SHCreateAssociationRegistration",
     "SHCreateItemFromParsingName", "SHFileOperationW", "SHGetDesktopFolder",
     "SHGetFileInfoW", "SHGetFolderPathA", "SHGetFolderPathW",
-    "SHGetKnownFolderPath", "SHGetPathFromIDListA", "SHGetPathFromIDListW",
+    "SHGetKnownFolderPath", "SHGetMalloc",
+    "SHGetPathFromIDListA", "SHGetPathFromIDListW",
+    "SHGetPropertyStoreForWindow",
     "SHGetSpecialFolderLocation", "SHGetSpecialFolderPathA",
     "SHGetSpecialFolderPathW", "SHGetStockIconInfo",
+    "SHOpenFolderAndSelectItems", "SHQueryUserNotificationState",
     "SetCurrentProcessExplicitAppUserModelID", "ShellExecuteExW",
+    "Shell_NotifyIconW",
     "IsUserAnAdmin @680",
 ]
 
