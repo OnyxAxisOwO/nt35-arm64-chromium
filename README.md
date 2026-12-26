@@ -19,7 +19,16 @@
 
 Real upstream **Chromium M136 (`136.0.7103.187`: `chrome.exe` + `chrome.dll` + `chrome_elf.dll`, Blink + V8 + Skia + BoringSSL + Chromium `net`)** compiled natively to `win/arm64` PE32+ and launched directly by double-clicking the **Chrome** icon in 1994 Windows NT 3.5 Program Manager on Apple Silicon QEMU/HVF & UTM (`1024×768 32bpp`, 3 GB RAM, live VirtIO-Net + lwIP + TLS 1.3 HTTPS + `Noto Sans SC` CJK rendering):
 
-在 Apple Silicon QEMU/HVF 与 UTM 上，直接双击 1994 年 Windows NT 3.5 程序管理器（Program Manager）中的 **Chrome** 图标，零参数原生启动完整 **Chrome M136 多标签浏览器**（支持中文界面、`Noto Sans SC` 简体中文无豆腐块渲染、地址栏裸域名自动升级 TLS 1.3 HTTPS、`Ctrl+T` 多标签页并行浏览）：
+在 Apple Silicon QEMU/HVF 与 UTM 上，直接双击 1994 年 Windows NT 3.5 程序管理器（Program Manager）中的 **Chrome** 图标，零参数原生启动完整 **Chrome M136 多标签浏览器**（支持中文界面、`Noto Sans SC` 简体中文无豆腐块渲染、地址栏裸域名自动升级 TLS 1.3 HTTPS、`Ctrl+T` 多标签页并行浏览、完整运行现代单页应用 **`gemini.google.com/app`**）：
+
+### Featured: Live Google Gemini (`gemini.google.com/app`) + 3 Concurrent Tabs (Gemini + Chinese Wikipedia + Hacker News)
+![Chrome M136 running live Google Gemini alongside Chinese Wikipedia and Hacker News across 3 tabs on Windows NT 3.5 ARM64](docs/screenshots/05_chrome_gemini_3tabs.png)
+
+> **Key `gemini.google.com` stability & networking fixes (synced in [`nt35_patches.diff`](./arm64_port/chromium/nt35_patches.diff)):**
+> - **`AudioServiceOutOfProcess` single-process guard**: Disables `AudioServiceOutOfProcess` in NT 3.5 defaults, enforces `--single-process` checks in `BrowserMainLoop`, `AudioServiceListener`, and `MediaDevicesManager`, and guards `audio::Service::BindDeviceNotifier` / `BindLogFactoryManager` against in-process mismatch crashes.
+> - **WebGL / WebGPU software null-deref guards (`--use-gl=disabled`)**: Early `ContextResult::kFatalFailure` returns in `GLES2CommandBufferStub::Initialize` and `GpuChannelManager::GetSharedContextState` when `default_offscreen_surface()` is null, plus a null `decoder_context()` check in `~WebGPUCommandBufferStub()`.
+> - **`--disable-quic` default**: Appended in `ChromeMainDelegate` and `ShellMainDelegate` so HTTPS subresources use TCP/HTTP2 cleanly under QEMU SLIRP without UDP/443 QUIC stalls.
+> - **64-bit NT heap tail-slot fix (external NT tree note)**: Fixes 64-bit `HEAP_UNCOMMITTED_RANGE` (24-byte entries on 4 KB pages) so a partial 16-byte tail slot at `+0xFF0` is never enqueued across an adjacent uncommitted page boundary, alongside 64-bit pointer cast widening for >4 GB heap segments.
 
 ### 1. Classic 1994 Program Manager (`Main` Group) with Clickable Chrome Icon
 ![Program Manager Main group showing crisp 32x32 Chrome icon on Row 1](docs/screenshots/01_progman_chrome_icon.png)
@@ -88,10 +97,10 @@ Real upstream **Chromium M136 (`136.0.7103.187`: `chrome.exe` + `chrome.dll` + `
 - **100% PE32+ Import Closure for Full `chrome`**: **108 PE32+ binaries** (88 DLLs/DRVs/CPLs + 20 EXEs, including `chrome.exe`, `chrome.dll`, and `chrome_elf.dll`) verified with **0 unresolved eager/delayload symbols and 0 base-address overlaps** (see [`arm64_port/chromium/out_imports_manifest.txt`](./arm64_port/chromium/out_imports_manifest.txt)).
 
 ### 5. Full Upstream Chromium M136 (`136.0.7103.187`) Port Patches (`arm64_port/chromium/`)
-- **`nt35_patches.diff`** (**31 files** against BSD-3-Clause Chromium M136 `//chrome`):
+- **`nt35_patches.diff`** (**38 files** against BSD-3-Clause Chromium M136 `//chrome`):
   - **Zero `DWrite.dll` imports**: Replaces DirectWrite with FreeType (`SkFontMgr_New_Custom_Directory` scanning `C:\NT\SYSTEM32;C:\Windows\Fonts;C:\CHROME\fonts;C:\CHROMIUM\fonts` with basename deduplication, case-insensitive matching, and real CJK glyph fallback for `NotoSansSC-Regular.ttf`).
-  - **Zero `dcomp.dll` imports**: Forces Win32 GDI `SoftwareOutputDeviceWinDirect` (`CreateDIBSection` + `BitBlt`), `OpaqueBrowserFrameView` (`CUSTOM_DRAWN`) when DWM is off, and cleanly supports `--use-gl=disabled` without D3D/ANGLE.
-  - **Full Chrome Single-Process Bringup**: Heap-backed `NoDestructor` fallback in `DiscardableMemoryAllocator::GetInstance()`, `chrome_elf` bypass, `C:\CHROME\UserData` default, `ProcessSingleton` without `Local\` prefix, `OSCrypt` HKDF fallback without DPAPI, suppressed `--no-sandbox`/`--single-process` infobar, skipped `PreReadFile`, and automatic `--single-process --no-sandbox --disable-gpu --use-gl=disabled --lang=zh-CN` zero-flag defaults.
+  - **Zero `dcomp.dll` imports**: Forces Win32 GDI `SoftwareOutputDeviceWinDirect` (`CreateDIBSection` + `BitBlt`), `OpaqueBrowserFrameView` (`CUSTOM_DRAWN`) when DWM is off, and cleanly supports `--use-gl=disabled` without D3D/ANGLE (including WebGL/WebGPU software null-deref guards in `GLES2CommandBufferStub`, `GpuChannelManager`, and `~WebGPUCommandBufferStub`).
+  - **Full Chrome Single-Process Bringup & Modern SPA Stability**: Heap-backed `NoDestructor` fallback in `DiscardableMemoryAllocator::GetInstance()`, `AudioServiceOutOfProcess` single-process guards (`BrowserMainLoop`, `AudioServiceListener`, `MediaDevicesManager`, `audio::Service`), `chrome_elf` bypass, `C:\CHROME\UserData` default, `ProcessSingleton` without `Local\` prefix, `OSCrypt` HKDF fallback without DPAPI, suppressed `--no-sandbox`/`--single-process` infobar, skipped `PreReadFile`, and automatic `--single-process --no-sandbox --disable-gpu --use-gl=disabled --disable-quic --lang=zh-CN` zero-flag defaults.
   - **Static CRT `/MT` + WinHeap** (`ucrtbase.dll` = 0 imports) and **Apple Silicon macOS → `win/arm64` cross-compile glue** (`vs_toolchain.py`, `sdk_info.py`, `find_sdk.py`).
 - See [`arm64_port/chromium/README.md`](./arm64_port/chromium/README.md) for exact `args.gn` flags and staging instructions.
 
@@ -169,7 +178,7 @@ nt35-arm64-chromium/
     ├── user/                               # NTDLL/KERNEL32/USER32/GDI32/ADVAPI32/SHELL32/WINMM/WS2_32/BCRYPT/COM shims
     ├── user_shell/                         # Win32 bringup shell helpers & cleanroom Chromium globe icon
     ├── gen/                                # Cleanroom ARM64 compat header, syscall ABI stubs & export defs
-    ├── chromium/                           # Chromium M136 31-file nt35_patches.diff, full Chrome import manifest & README
+    ├── chromium/                           # Chromium M136 38-file nt35_patches.diff, full Chrome import manifest & README
     ├── tools/                              # mkdisk.py, mkutm.py, gen_hive.py, gen_syscalls.py, qrun.c & Phase 1–3 tests
     └── build_*.py                          # Cross-compilation & image packaging scripts
 ```

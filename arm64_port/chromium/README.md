@@ -4,7 +4,7 @@ This directory preserves the reproducible source patches and PE32+ import closur
 
 ## Preserved Artifacts
 
-- `nt35_patches.diff` — Complete **31-file** patch against BSD-3-Clause Chromium `136.0.7103.187` covering full upstream `//chrome` (`chrome.exe` + `chrome.dll` + `chrome_elf.dll`) and `content_shell`.
+- `nt35_patches.diff` — Complete **38-file** patch against BSD-3-Clause Chromium `136.0.7103.187` covering full upstream `//chrome` (`chrome.exe` + `chrome.dll` + `chrome_elf.dll`) and `content_shell`.
 - `out_imports_manifest.txt` — Full PE32+ import manifest of the linked ARM64 `chrome.exe`, `chrome.dll`, and `chrome_elf.dll` (**100% resolved on NT 3.5 ARM64 across 108 audited PE32+ binaries**, with **0** imports from `DWrite.dll`, `dcomp.dll`, or `ucrtbase.dll`).
 
 ## Key Chromium Patches (`nt35_patches.diff`)
@@ -15,9 +15,10 @@ This directory preserves the reproducible source patches and PE32+ import closur
 2. **Pure Win32 GDI Software Compositor & Non-DWM Chrome Frame (`dcomp.dll` = 0 imports)**:
    - `components/viz/service/display_embedder/software_output_device_win.cc`: forces `SoftwareOutputDeviceWinDirect` (`CreateDIBSection` + `BitBlt`) unconditionally.
    - `chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc`: uses `OpaqueBrowserFrameView` (`CUSTOM_DRAWN`) cleanly when DWM is unavailable.
-   - `ui/gl/init/gl_initializer_win.cc`, `ui/gl/init/gl_factory_win.cc`, `gpu/ipc/service/gpu_init.cc`, `gpu/command_buffer/service/BUILD.gn`, `gpu/command_buffer/service/shared_image/d3d_image_*`: cleanly supports `--use-gl=disabled` (`kGLImplementationDisabled`) on Windows without D3D/ANGLE/DirectComposition.
+   - `ui/gl/init/gl_initializer_win.cc`, `ui/gl/init/gl_factory_win.cc`, `gpu/ipc/service/gpu_init.cc`, `gpu/ipc/service/gles2_command_buffer_stub.cc`, `gpu/ipc/service/gpu_channel_manager.cc`, `gpu/ipc/service/webgpu_command_buffer_stub.cc`, `gpu/command_buffer/service/BUILD.gn`, `gpu/command_buffer/service/shared_image/d3d_image_*`: cleanly supports `--use-gl=disabled` (`kGLImplementationDisabled`) on Windows without D3D/ANGLE/DirectComposition, including WebGL/WebGPU null-surface and null-decoder guards.
 3. **Full Chrome Single-Process Runtime Defaults & Static CRT**:
-   - `chrome/app/chrome_main_delegate.cc` & `content/shell/app/shell_main_delegate.cc`: appends `--single-process --no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-accelerated-2d-canvas --use-gl=disabled --no-zygote --lang=zh-CN --disable-features=RemoveRedirectionBitmap,CalculateNativeWinOcclusion` automatically so `C:\CHROME\chrome.exe` launches directly with zero CLI flags from Program Manager.
+   - `chrome/app/chrome_main_delegate.cc` & `content/shell/app/shell_main_delegate.cc`: appends `--single-process --no-sandbox --disable-gpu --disable-gpu-compositing --disable-software-rasterizer --disable-accelerated-2d-canvas --use-gl=disabled --disable-quic --no-zygote --lang=zh-CN --disable-features=RemoveRedirectionBitmap,CalculateNativeWinOcclusion,AudioServiceOutOfProcess` automatically so `C:\CHROME\chrome.exe` launches directly with zero CLI flags from Program Manager and uses TCP/HTTP2 cleanly under QEMU SLIRP.
+   - `content/browser/browser_main_loop.cc`, `content/browser/renderer_host/media/audio_service_listener.cc`, `content/browser/renderer_host/media/media_devices_manager.cc`, `services/audio/service.cc`: guards out-of-process audio service remote-client calls under `--single-process`.
    - `base/memory/discardable_memory_allocator.cc`: heap-backed `base::NoDestructor` fallback allocator when `GetInstance()` is called before `SetInstance()` in `--single-process` mode.
    - `chrome/chrome_elf/chrome_elf_main.cc`, `chrome/install_static/user_data_dir.cc` (`C:\CHROME\UserData`), `chrome/browser/process_singleton_win.cc` (without `Local\` prefix), `components/os_crypt/sync/os_crypt_win.cc` (HKDF fallback without DPAPI), `chrome/browser/ui/startup/bad_flags_prompt.cc`, `chrome/app/main_dll_loader_win.cc` (skip `PreReadFile`).
    - `base/win/windows_version.cc`, `base/allocator/partition_allocator/.../allocator_shim_default_dispatch_to_winheap.cc`, `build/config/win/BUILD.gn`: reports Windows 10.0.19045 fallback, uses static CRT `/MT` and WinHeap dispatch, and disables V8 sandbox / Dawn.
